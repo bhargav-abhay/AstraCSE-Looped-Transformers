@@ -9,7 +9,7 @@
 **Primary Training Infrastructure:** AWS EC2 Spot, account `astracse`, `g6.xlarge` (1x NVIDIA L4)
 **Training Compute:** one NVIDIA L4 GPU, about 250 active GPU-hours for all 19 runs and their evaluations (Section 19).
 
-**Status (2026-11-11):** Sections 0–21 and 25–27 describe the implemented
+**Status (2026-12-17):** All 19 runs are complete and the project is released (preprint doi 10.5281/zenodo.24392658, code v1.0.0 doi 10.5281/zenodo.24413831; Section 32). Sections 0–21 and 25–27 describe the implemented
 system as it actually runs. Sections 22–24 and 28–31 are updated in place
 with measured results where training has produced them; anything still
 describing a plan rather than a measurement says so explicitly. This document is the architecture and design record of the study. The infrastructure sections (Sections 14 and 18) describe the queue, watchdog, launcher and stop-handler scripts used to run the experiments on cloud hardware. Those scripts, their tests and the operations runbook are not part of this release; the training and evaluation code is.
@@ -1523,46 +1523,36 @@ result.
 
 ---
 
-## 27. Repository and Artifact Structure (Planned)
+## 27. Repository and Artifact Structure
 
-This section documents the intended repository layout for when
-implementation starts. **Nothing under this section has been created yet**
-— it is a plan to build against, not a description of current repo state.
+This section describes the layout as it exists after the runs finished.
 
 ```text
 AstraCSE/
-├── README.md
-├── Architecture.md
-├── configs/
-│   └── model.yaml         (single source of truth for the Section 2 hyperparameters —
-│                            code reads this, does not hardcode magic numbers)
+├── README.md, LICENSE (MIT)
+├── Architecture.md        (this document)
+├── Plan.md, Approach.md, Roadmap.md, Training_Run_Log.md
+├── configs/               one YAML per model (12 configurations), single source of truth for the Section 2 hyperparameters
 ├── data/
-│   ├── SOURCES.md          (license ledger, Section 11.2)
-│   └── (raw/ and processed/ — not committed to git; large-file storage rules
-│        added to .gitignore before any data lands here)
-├── tokenizer/
-│   └── (trained tokenizer artifact + version hash)
+│   └── SOURCES.md         license ledger (Section 11.2); raw and processed data are not committed
+├── tokenizer/             frozen byte-level BPE tokenizer (vocabulary and merges)
 ├── src/
-│   ├── model.py            (architecture, Sections 2–9)
-│   ├── data.py             (packing/memmap loader, Sections 12–13)
-│   ├── train.py            (training loop, Sections 16–21)
-│   └── infer.py            (Section 25–26)
-├── scripts/
-│   ├── (queue and bootstrap scripts: not in this release)
-│   └── (watchdog, launcher and stop handler: not in this release)
-├── tests/
-│   └── (Phase 0 sanity checks as automated tests, Section 22)
-└── eval/
-    └── (10-subject benchmark set, Section 24 — built/frozen before
-         final corpus assembly, per Section 11.4 contamination requirement)
+│   ├── model.py           architecture, Sections 2-9 and 31
+│   ├── data.py            packing and memmap loader, Sections 12-13
+│   ├── train.py           training loop, Sections 16-21
+│   └── infer.py           Sections 25-26
+├── eval/                  official evaluation (run_eval.py) and the 650-question MMLU-CS set (Section 24)
+├── scripts/               corpus pipelines, job queue, evaluation and analysis scripts
+│   ├── overlap/           validation-overlap scan, clean-token re-score, conditional MCQ
+│   ├── experiment_analysis/ analysis and reproducibility toolkit (Section 32)
+├── tests/                 unit tests (model, RoPE, data, training, inference, loop transformer)
+├── docs/                  RESULTS, METHODS, FINDINGS, OPERATIONS, EXPERIMENT_ANALYSIS
+└── paper/                 IEEE-format paper: main.tex, generated tables and figures, references, result data, SHA-256 manifest
 ```
 
-`configs/model.yaml` existing as the single source of truth for
-hyperparameters is a deliberate choice: it is what prevents a repeat of the
-Section 0 bug, where the documented config and the (hypothetical)
-implemented config could silently drift apart. Parameter-count verification
-(Section 3) should be a small script run against this config file, not a
-one-off manual calculation redone from memory each time.
+`configs/model.yaml` as the single source of truth for hyperparameters is a deliberate choice: it is what prevents a repeat of the
+Section 0 bug, where the documented config and the implemented config could silently drift apart. `scripts/verify_param_count.py`
+asserts each configuration's parameter count against its declared value, so the count is checked by a script and not recalculated by hand.
 
 ---
 
@@ -2046,3 +2036,18 @@ Numbers are validation loss in nats on the same v1 validation set (full set, wit
 
 **MCQ.** Under the three conditional-likelihood rules every model is at chance, including the width-1,024 models (CF-norm 26.0% and 26.2%). CF-norm across all runs ranges from 22.9% to 27.4%. Full table: `docs/RESULTS.md` section 2.1.
 
+---
+
+## 32. Release, Tooling and Scope Decisions (2026-12)
+
+### 32.1 Public release
+
+The code, configurations, scripts, result files and paper sources are public as `AstraCSE-Looped-Transformers` (MIT licence), release v1.0.0 (software doi 10.5281/zenodo.24413831). The paper is a preprint on Zenodo (doi 10.5281/zenodo.24392658). `paper/data/MANIFEST.sha256` lists the SHA-256 of every configuration and result file, computed on the repository (LF) content; `.gitattributes` keeps those files at LF so the hashes match on every platform. Model weight files are not in the repository.
+
+### 32.2 Experiment analysis toolkit
+
+`scripts/experiment_analysis/` (contributed through pull request #1 and merged on 25 Nov 2026) reads the stored result files, configurations and the SHA-256 manifest, validates every metric (available, missing, invalid or unavailable; a valid zero is kept), and compares dense and loop models in two separate categories: matched parameters and matched compute. It writes deterministic Markdown and CSV reports. It needs no GPU and changes no result file. Usage and rules are in `docs/EXPERIMENT_ANALYSIS.md`; the 32 tests of `tests/test_metrics.py` and `tests/test_experiment_analysis.py` pass.
+
+### 32.3 Scope decisions
+
+The study is about pretraining loss, so the following were deliberately not done: reinforcement learning (no reward signal or evaluation that a 54M to 165M model could use), JEPA-style objectives (built for images, video and robotics, with a different training objective and data), and an encoder-decoder variant (needs paired source-to-target data and new compute; see `Roadmap.md`). Instruction fine-tuning of the decoder-only model remains the one small, in-scope option (Roadmap section 2). None of these changes the results in Sections 23 and 31.

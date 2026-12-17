@@ -5,7 +5,7 @@
 Small decoder-only language models trained from scratch on computer-science text. The project studies **depth-wise weight sharing** ("loop" models, which apply a few unique transformer blocks several times) against dense models with the same number of unique parameters and against compute-matched dense baselines.
 
 **Authors:** Abhay Tripathi (NyayaVeda AI and University of Lucknow), Ayush Kumar Tiwari, Ankit Gupta, Aaftab Ahmad, Abhinav Tripathi and Zeeshan Ali Siddiqui (University of Lucknow). Contact: abhay@nyayaveda.co.in
-**Status:** all planned training runs are complete (19 of 19). The IEEE-format paper draft is in [`paper/`](paper/).
+**Status:** all planned training runs are complete (19 of 19). The paper is public as a preprint on Zenodo ([doi](https://doi.org/10.5281/zenodo.24392658)); its IEEE-format sources are in [`paper/`](paper/).
 
 ---
 
@@ -84,6 +84,7 @@ AstraCSE/
 ├── eval/                 run_eval.py (official evaluation), MMLU-CS benchmark (650), smoke test (10)
 ├── scripts/              corpus pipelines, training queue, evaluation and analysis scripts
 ├── scripts/overlap/      validation-overlap scan, clean-token re-score, conditional MCQ
+├── scripts/experiment_analysis/  experiment analysis and reproducibility toolkit
 ├── tests/                unit tests
 ├── tokenizer/            frozen BPE tokenizer
 ├── data/                 license ledger for every training source (SOURCES.md)
@@ -128,6 +129,16 @@ bash scripts/run_corpus_v2.sh
 
 Runs are executed by a job queue (`scripts/run_queue.sh`) that reads its job list, trains each configuration with checkpointing and resume, evaluates it, and archives the results. Operating notes are in [`docs/OPERATIONS.md`](docs/OPERATIONS.md). All experiments were run on a single NVIDIA L4 GPU (AWS `g6.xlarge`).
 
+### Experiment analysis
+
+An analysis toolkit (contributed by Hemang2208, pull request #1) reads the stored result files and checks them against the configurations and the SHA-256 manifest, then compares dense and loop models at matched parameters and at matched compute. It needs no GPU and does not retrain anything. Details are in [`docs/EXPERIMENT_ANALYSIS.md`](docs/EXPERIMENT_ANALYSIS.md).
+
+```bash
+python scripts/analyze_experiments.py --experiments-dir paper/data/results
+python scripts/generate_report.py --experiments-dir paper/data/results --output-dir reports
+pytest tests/test_metrics.py tests/test_experiment_analysis.py -q
+```
+
 ### Paper
 
 The paper is built from `paper/main.tex`. Build instructions and the list of generated files are in [`paper/README.md`](paper/README.md). Tables and references are regenerated with `paper/make_tables.py`, `paper/make_bib.py` and `paper/check_tex.py`.
@@ -142,6 +153,7 @@ The paper is built from `paper/main.tex`. Build instructions and the list of gen
 | [`docs/METHODS.md`](docs/METHODS.md) | Model, data, training, evaluation protocol, decisions and known gaps |
 | [`docs/FINDINGS.md`](docs/FINDINGS.md) | Interpretation, threats to validity, suggested framing |
 | [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | Operating the training queue, adding or retrying jobs |
+| [`docs/EXPERIMENT_ANALYSIS.md`](docs/EXPERIMENT_ANALYSIS.md) | The experiment analysis toolkit: inputs, metric rules, comparisons, commands |
 | [`Architecture.md`](Architecture.md) | Design specification |
 | [`Training_Run_Log.md`](Training_Run_Log.md) | Dated log of runs, incidents and decisions |
 | [`data/SOURCES.md`](data/SOURCES.md) | License ledger for the training data |
@@ -162,8 +174,9 @@ The paper is built from `paper/main.tex`. Build instructions and the list of gen
 ## Status
 
 - Training: 19 of 19 planned runs complete.
-- Paper: IEEE conference-format draft with tables and figures. The repository link will be added at publication.
+- Paper: preprint on Zenodo (20 Nov 2026, doi 10.5281/zenodo.24392658); code release v1.0.0 (doi 10.5281/zenodo.24413831). Submission to arXiv and to a journal is planned.
 - Open items: a second seed for the v2 matched pair, and a v1 ablation with source-shuffled shards.
+- Not started: instruction fine-tuning of the decoder-only model (a small v1.5 option) and an encoder-decoder v2. Reinforcement learning and JEPA-style objectives are out of scope. Reasons are in [`Roadmap.md`](Roadmap.md).
 
 ---
 
