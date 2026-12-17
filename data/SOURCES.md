@@ -62,6 +62,16 @@ holder exists. None are currently on this ledger.
 | Tanenbaum "Computer Networks" | Copyright Pearson — no redistribution license. Excluded per §11.3 category 6. |
 | Stack Overflow content | CC-BY-SA 4.0 BUT Stack Exchange terms of service add restrictions on bulk use for ML training; legal ambiguity — excluded to avoid risk. |
 
+## Corpus v1 large-scale sources (recorded 2026-12-17)
+
+Most of the 1,151,073,280 tokens of corpus v1 came from the three downloads below (`scripts/download_parts.py`, all eight parts finished); the hand-checked sources above add only a small part. Wikipedia already has a row above (2026-09-07), so its row here only adds the filter details. The arXiv and The Stack rows are new: the script applied the filters shown here when it ingested the data, but the ledger had no rows for them. The arXiv licence was taken from the arXiv terms of use, read on 2026-12-17. The terms of The Stack were not re-checked by hand on that date, so re-check them before any public release of the corpus.
+
+| Source | Access and filter | Licence (as applied or recorded) | Scope | Recorded | Decision |
+|---|---|---|---|---|---|
+| Wikipedia (English), CS-filtered (filter details) | Hugging Face `wikimedia/wikipedia`, snapshot `20231101.en`; an article is kept if it has at least 200 characters and a CS keyword (for example algorithm, database, compiler, cryptography) occurs in its title or its first 400 characters | CC-BY-SA 4.0 (see the Wikipedia row above) | training corpus, non-commercial academic project | 2026-12-17 | include |
+| arXiv titles and abstracts, CS categories | arXiv OAI-PMH interface (`export.arxiv.org/oai2`); categories cs.DS, cs.CC, cs.FL, cs.PL, cs.LG, cs.OS, cs.DC, cs.NI, cs.AR, cs.DB, cs.SE, cs.CR. Only the title and the abstract are used, not the full text; records under 100 characters are dropped | arXiv terms of use: descriptive metadata (title, abstract, ...) may be used under CC0 1.0 (terms read 2026-12-17) | training | 2026-12-17 | include |
+| The Stack (code) | Hugging Face `bigcode/the-stack`, streamed per language: Python, C, C++, Java, JavaScript, Go, Rust. A file is kept if at least one licence recorded for its repository (stars, issues or forks field) is MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, Unlicense, CC0-1.0 or 0BSD, it has 100 to 50,000 characters, and its first line does not mark it as generated | Per-repository licence as recorded in The Stack; the terms of use of The Stack also apply | training | 2026-12-17 | include |
+
 ## Corpus v2 sources (added 2026-10-30)
 
 Used for `data/shards_v2` (Architecture.md §11.5). The license column is what the pipeline recorded in `manifest_new.json`. Upstream terms have not been re-checked by hand for this ledger, so re-check before any public release of the corpus.
